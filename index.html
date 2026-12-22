@@ -19431,8 +19431,8 @@ const tm=m=>m&&m.ts?new Date(m.ts).toLocaleTimeString('ar-EG',{hour:'numeric',mi
 
 function newGroup(){if(!FL.length)return toast('ضيف أصحاب الأول');cur=null;const x=box();x.style.cssText='';x.innerHTML='<header><button id="bk">رجوع</button><b>جروب جديد</b></header><div id="cbody"></div>';$$('bk').onclick=list;$$('cbody').innerHTML=FL.map(f=>`<label class="row"><input type="checkbox" value="${f.c}">${E(f.n)}</label>`).join('')+'<button id="mk">اعمل الجروب</button>';
 $$('mk').onclick=()=>{const m=[...$$('cbody').querySelectorAll(':checked')].map(i=>i.value);if(!m.length)return toast('اختار صاحب واحد على الأقل');const id='g'+Date.now().toString(36)+MYC;D.g[id]={n:'جروب جديد',i:'',m:[MYC,...m]};save();open(id);send('sys','عمل الجروب')}}
-function open(id){cur=id;box().innerHTML=`<header><button id="bk">رجوع</button>${pic(id)}<b>${E(title(id))}<small id="cst">${E(typingText(id)||status(id))}</small></b><button id="op" aria-label="خيارات">⋮</button></header><div id="cbody"></div><div id="ctray" hidden></div><footer><button id="sk" aria-label="ستيكرات">😀</button><button id="ph" aria-label="صورة">🖼️</button><input id="ct" placeholder="اكتب رسالة"><button id="vc" aria-label="تسجيل صوت">🎤</button><button id="sd">ابعت</button></footer>`;
-theme();if(D.un)delete D.un[id];draw();extra();$$('bk').onclick=list;
+function open(id){cur=id;box().innerHTML=`<header><button id="bk">رجوع</button>${pic(id)}<b>${E(title(id))}<small id="cst">${E(typingText(id)||status(id))}</small></b>${fr(id)?'<button id="cl" aria-label="مكالمة">📞</button>':''}<button id="op" aria-label="خيارات">⋮</button></header><div id="cbody"></div><div id="ctray" hidden></div><footer><button id="sk" aria-label="ستيكرات">😀</button><button id="ph" aria-label="صورة">🖼️</button><input id="ct" placeholder="اكتب رسالة"><button id="vc" aria-label="تسجيل صوت">🎤</button><button id="sd">ابعت</button></footer>`;
+theme();if($$('cl'))$$('cl').onclick=()=>dial(id);if(D.un)delete D.un[id];draw();extra();$$('bk').onclick=list;
 $$('sd').onclick=()=>{const v=$$('ct').value.trim();if(v){$$('ct').value='';send('t',v.slice(0,1000))}};$$('ct').oninput=sendTyping;$$('ct').onkeydown=e=>{if(e.key=='Enter')$$('sd').click()};
 $$('sk').onclick=()=>{const t=$$('ctray');t.hidden=!t.hidden;t.innerHTML='';ST.forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>{t.hidden=true;send('s',s)};t.append(b)})};
 $$('ph').onclick=()=>image(720,u=>send('i',u));$$('vc').onclick=voice;
@@ -19491,10 +19491,103 @@ else return;
 d.classList.add('gm');d.innerHTML=who+h+time;
 const go=d.querySelector('.go');if(go)go.onclick=e=>{e.stopPropagation();t=='draw'?draw1():send('s',`hand:${x}:${myG()}`)};
 d.querySelectorAll('.pk').forEach(p=>p.onclick=()=>{m.done=1;save();send('s',`rpr:${x}:${p.dataset.i}`)})}
+/* v-call: الصوت مباشر WebRTC، ولو ماعرفش يوصل بيتحول لصوت مشفر على الوسيط */
+var CL=null,RW=null;
+const SID=Math.random().toString(36).slice(2,12),ICE={iceServers:FRCFG.config.iceServers},bus=()=>window.ewzBus;
+const mic=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+let AC=null;const unlock=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}};
+addEventListener('pointerdown',()=>{if(CL){unlock();Object.values(CL.p).forEach(p=>p.au.paused&&p.au.srcObject&&p.au.play().catch(()=>{}))}},true);
+const b64=u=>{let s='';u.forEach(c=>s+=String.fromCharCode(c));return btoa(s)},u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const enc=x=>{const s=x<0?128:0;let v=Math.min(32635,Math.abs(x*32767)|0)+132,e=7;for(let m=16384;!(v&m)&&e>0;m>>=1)e--;return~(s|e<<4|v>>e+3&15)&255};
+const dec=b=>{b=~b&255;const v=(((b&15)<<3)+132<<(b>>4&7))-132;return(b&128?-v:v)/32768};
+async function keys(){try{const k=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);return{k,pub:b64(new Uint8Array(await crypto.subtle.exportKey('raw',k.publicKey)))}}catch(e){return{}}}
+const say=(o,me=CL)=>me&&bus().pub(me.ch,{...o,f:SID});
+const hi=(to,me=CL)=>say({t:'hi',to,n:myName()=='إنت'?'لاعب':myName(),c:MYC,k:me.kp.pub,d:to&&me.p[to]?me.p[to].pc.connectionState=='connected':undefined},me);
+
+function ui(){let x=$$('cc');const me=CL;if(!me){if(x)x.remove();return}
+ if(!x){x=document.createElement('div');x.id='cc';x.dir='rtl';x.innerHTML='<div class="cc-card"></div>';document.body.append(x);drag(x)}
+ x.className=(me.min?'min':'full')+(me.st&&Object.keys(me.p).length?' live':'');
+ const ps=Object.values(me.p),n=me.t0?(Date.now()-me.t0)/1000|0:0;
+ const status=me.ring?'بيتصل بيك…':!me.st?'بنجيب المايك…':me.t0?(n/60|0)+':'+String(n%60).padStart(2,'0'):me.room?'مستني حد يدخل…':'بيرن…';
+ const name=me.room?'كول الغرفة':title(me.id);
+ const face=(p)=>`<span class="cc-p${p.talk?' talk':''}">${p.c&&fr(p.c)?pic(p.c):`<i class="av">${E((p.n||'؟')[0])}</i>`}<small>${E(p.n||'لاعب')}</small></span>`;
+ const btns=me.ring?[['ans','✅ رد','ok'],['end','✖ ارفض','end']]:[['mute',me.muted?'🔇':'🎙️',me.muted?'off':''],['size',me.min?'⤢':'⤡',''],['end','📵','end']];
+ const h=`<div class="cc-tape">${me.room?'غرفة '+E(me.room):'مكالمة خاصة'}</div><div class="cc-faces">${ps.length?ps.map(face).join(''):me.room?'<i class="av">🎙️</i>':pic(me.id)}</div><b>${E(name)}</b><span class="cc-s">${status}</span><div class="cc-b">${btns.map(([a,t,c])=>`<button data-a="${a}" class="${c}">${t}</button>`).join('')}</div>`;
+ const card=x.firstChild;if(card._h===h)return;card._h=h;card.innerHTML=h;
+ card.querySelectorAll('button').forEach(b=>b.onclick=()=>({ans:answer,end:()=>hang(),mute:()=>{me.muted=!me.muted;me.st&&me.st.getAudioTracks().forEach(t=>t.enabled=!me.muted);ui()},size:()=>{me.min=!me.min;x.style.cssText='';ui()}})[b.dataset.a]())}
+function drag(x){let s=null;x.addEventListener('pointerdown',e=>{if(!x.classList.contains('min')||e.target.closest('button'))return;const r=x.getBoundingClientRect();s=[e.clientX-r.left,e.clientY-r.top];x.setPointerCapture(e.pointerId)});
+ x.addEventListener('pointermove',e=>{if(!s)return;x.style.left=Math.max(4,Math.min(innerWidth-x.offsetWidth-4,e.clientX-s[0]))+'px';x.style.top=Math.max(4,Math.min(innerHeight-x.offsetHeight-4,e.clientY-s[1]))+'px';x.style.transform='none'});
+ x.addEventListener('pointerup',()=>s=null);x.addEventListener('pointercancel',()=>s=null)}
+
+function drop(id){const me=CL,p=me&&me.p[id];if(!p)return;delete me.p[id];try{p.pc.close()}catch(e){}p.au.srcObject=null;p.au.remove();if(!me.room)return hang(true);ui()}
+function peer(o){const me=CL,au=document.createElement('audio');au.autoplay=true;document.body.append(au);
+ const pc=new RTCPeerConnection(ICE),p=me.p[o.f]={n:o.n,c:o.c,pc,au,ice:[],seen:Date.now(),next:0,key:null,lead:SID<o.f};
+ me.st.getTracks().forEach(t=>pc.addTrack(t,me.st));
+ pc.ontrack=e=>{au.srcObject=e.streams[0]||new MediaStream([e.track]);au.play().catch(()=>{})};
+ pc.onicecandidate=e=>e.candidate&&say({t:'ice',to:o.f,v:e.candidate.toJSON()},me);
+ pc.onconnectionstatechange=()=>{au.muted=pc.connectionState!='connected';if(pc.connectionState=='failed'&&p.lead&&!p.retried){p.retried=1;offer(o.f,true)}};
+ if(o.k&&me.kp.k)crypto.subtle.importKey('raw',u8(o.k),{name:'ECDH',namedCurve:'P-256'},false,[]).then(pk=>crypto.subtle.deriveKey({name:'ECDH',public:pk},me.kp.k.privateKey,{name:'AES-GCM',length:128},false,['encrypt','decrypt'])).then(k=>p.key=k).catch(()=>{});
+ if(!me.t0)me.t0=Date.now();clearTimeout(me.to);return p}
+async function offer(to,restart){const p=CL&&CL.p[to];if(!p)return;try{await p.pc.setLocalDescription(await p.pc.createOffer({iceRestart:!!restart}));say({t:'sdp',to,v:p.pc.localDescription.toJSON()})}catch(e){}}
+async function onMsg(me,o){if(CL!==me||!me.st||o.f===SID||(o.to&&o.to!==SID))return;let p=me.p[o.f];
+ if(o.t=='bye'){if(p)drop(o.f);else if(!me.room){toast(o.busy?'صاحبك في مكالمة تانية':'المكالمة اترفضت');hang(true)}return}
+ if(o.t=='hi'){if(!p){if(Object.keys(me.p).length>=3)return;p=peer(o);hi(o.f,me);if(p.lead)offer(o.f);ui()}p.seen=Date.now();p.ok=o.d;return}
+ if(!p)return;p.seen=Date.now();
+ try{if(o.t=='sdp'){await p.pc.setRemoteDescription(o.v);for(const c of p.ice.splice(0))await p.pc.addIceCandidate(c);if(o.v.type=='offer'){await p.pc.setLocalDescription(await p.pc.createAnswer());say({t:'sdp',to:o.f,v:p.pc.localDescription.toJSON()},me)}}
+ else if(o.t=='ice'){if(p.pc.remoteDescription)await p.pc.addIceCandidate(o.v);else p.ice.push(o.v)}
+ else if(o.t=='a'&&p.key&&AC&&p.pc.connectionState!='connected'){const raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u8(o.iv)},p.key,u8(o.v)));if(CL!==me||!raw.length)return;
+  const buf=AC.createBuffer(1,raw.length,8000),d=buf.getChannelData(0);let top=0;for(let i=0;i<raw.length;i++){d[i]=dec(raw[i]);top=Math.max(top,Math.abs(d[i]))}p.loud=top>.06?Date.now():p.loud;
+  const src=AC.createBufferSource();src.buffer=buf;src.connect(AC.destination);const t=AC.currentTime;if(p.next<t+.02||p.next>t+1.5)p.next=t+.18;src.start(p.next);p.next+=buf.duration}}catch(e){}}
+
+/* الطريق الاحتياطي: 8kHz مضغوط ومشفر */
+function capture(me){if(!AC||!me.kp.k)return;const src=AC.createMediaStreamSource(me.st),sp=AC.createScriptProcessor(4096,1,1),step=AC.sampleRate/8000;let out=[],pos=0,quiet=0;
+ sp.onaudioprocess=e=>{const need=Object.entries(me.p).filter(([,p])=>p.key&&!(p.ok&&p.pc.connectionState=='connected'));if(CL!==me||me.muted||!need.length){out=[];return}
+  const d=e.inputBuffer.getChannelData(0);for(;pos<d.length;pos+=step){const a=pos|0,b=Math.min(d.length,pos+step|0);let s=0;for(let i=a;i<b;i++)s+=d[i];out.push(s/Math.max(1,b-a))}pos-=d.length;
+  if(out.length<2048)return;const chunk=out;out=[];quiet=chunk.some(v=>Math.abs(v)>.012)?0:quiet+1;if(quiet>2)return;const bytes=Uint8Array.from(chunk,enc);
+  need.forEach(async([to,p])=>{const iv=crypto.getRandomValues(new Uint8Array(12));try{const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},p.key,bytes);if(CL===me)say({t:'a',to,iv:b64(iv),v:b64(new Uint8Array(c))},me)}catch(x){}})};
+ src.connect(sp);sp.connect(AC.destination);me.node=[src,sp]}
+
+async function connect(me){try{const st=await mic();if(CL!==me){st.getTracks().forEach(t=>t.stop());return false}me.kp=await keys();if(CL!==me){st.getTracks().forEach(t=>t.stop());return false}me.st=st}catch(e){if(CL===me){toast('المايك مش متاح. اسمح للعبة تستخدمه من إعدادات المتصفح');hang()}return false}
+ bus().sub(me.ch,o=>onMsg(me,o));capture(me);hi(undefined,me);
+ me.tick=setInterval(()=>{if(CL!==me)return;me.n=(me.n||0)+1;if(me.n%6==0)Object.keys(me.p).length?Object.keys(me.p).forEach(id=>hi(id,me)):hi(undefined,me);
+  for(const[id,p]of Object.entries(me.p)){if(Date.now()-p.seen>20000){drop(id);continue}
+   if(me.n%8==0&&p.lead&&p.pc.signalingState=='have-local-offer')say({t:'sdp',to:id,v:p.pc.localDescription.toJSON()},me);p.talk=Date.now()-(p.loud||0)<600;
+   if(p.pc.connectionState=='connected')p.pc.getStats().then(s=>s.forEach(r=>{if(r.type=='inbound-rtp'&&r.audioLevel>.03)p.loud=Date.now()})).catch(()=>{})}
+  if(CL===me)ui()},500);ui();return true}
+async function dial(id){if(CL)return toast('انت في مكالمة دلوقتي');if(!bus().up())return toast('لسه بنتصل، جرب تاني');unlock();
+ const me=CL={id,ch:'vc-'+SID+Math.random().toString(36).slice(2,8),p:{},out:1};ui();if(!await connect(me))return;
+ const inv=()=>{if(CL===me&&!me.t0)bus().pub('vi-'+id,{t:'inv',ch:me.ch,c:MYC});else clearInterval(me.ring2)};inv();me.ring2=setInterval(inv,2000);
+ me.to=setTimeout(()=>{if(CL===me&&!me.t0){toast('مفيش رد');hang()}},35000)}
+function invite(o){if(o.t=='cxl'){if(CL&&CL.ch===o.ch&&CL.ring)hang(true);return}
+ if(o.t!='inv'||!fr(o.c)||!/^vc-[a-z0-9]{8,30}$/.test(o.ch))return;
+ if(CL){if(CL.ch===o.ch)CL.last=Date.now();else bus().pub(o.ch,{t:'bye',busy:1,f:SID});return}
+ const me=CL={id:o.c,ch:o.ch,p:{},last:Date.now()};const buzz=()=>{if(Date.now()-me.last>8000)return hang(true);navigator.vibrate&&navigator.vibrate([400,200,400])};buzz();me.ring=setInterval(buzz,2000);ui()}
+async function answer(){const me=CL;if(!me||!me.ring)return;unlock();clearInterval(me.ring);me.ring=0;ui();if(await connect(me))me.to=setTimeout(()=>{if(CL===me&&!me.t0){toast('المكالمة مابدأتش');hang()}},20000)}
+async function joinRoom(){const code=ROOM&&ROOM.code;if(!code||code.length!=4)return;if(CL)return toast('انت في مكالمة دلوقتي');unlock();
+ const me=CL={room:code,ch:'vr-'+code,p:{},min:true};ui();await connect(me)}
+function hang(quiet){const me=CL;if(!me)return;CL=null;[me.ring,me.ring2,me.tick].forEach(clearInterval);clearTimeout(me.to);
+ try{if(!quiet){bus().pub(me.ch,{t:'bye',f:SID});if(me.out&&!me.t0)bus().pub('vi-'+me.id,{t:'cxl',ch:me.ch})}}catch(e){}
+ (me.node||[]).forEach(n=>{try{n.disconnect()}catch(e){}});Object.values(me.p).forEach(p=>{try{p.pc.close()}catch(e){}p.au.srcObject=null;p.au.remove()});
+ me.st&&me.st.getTracks().forEach(t=>t.stop());if(!me.room)bus().unsub(me.ch);ui();
+ if(me.t0&&me.out){const n=(Date.now()-me.t0)/1000|0;add(me.id,{me:1,k:'t',v:'📞 مكالمة '+(n/60|0)+':'+String(n%60).padStart(2,'0')})}}
+addEventListener('pagehide',()=>hang());addEventListener('beforeunload',()=>hang());
+/* زرار كول الغرفة + تنبيه إن حد فتحه */
+let seenAt=0,inbox='';
+setInterval(()=>{if(!bus())return;if(typeof MYC!='undefined'&&MYC&&inbox!==MYC){inbox=MYC;bus().sub('vi-'+MYC,invite)}
+ const code=ROOM&&ROOM.code&&ROOM.code.length==4?ROOM.code:null;
+ if(CL&&CL.room&&CL.room!==code)hang();
+ if(RW&&RW!==code){bus().unsub('vr-'+RW);RW=null;seenAt=0}
+ const inCallHere=CL&&CL.room===code;
+ if(code&&!inCallHere&&RW!==code){RW=code;bus().sub('vr-'+code,o=>{if(o.t=='hi'&&o.f!==SID)seenAt=Date.now()})}
+ if(inCallHere)RW=null;
+ let b=$$('ccr');if(!code||CL){if(b)b.remove();return}
+ if(!b){b=document.createElement('button');b.id='ccr';b.dir='rtl';b.onclick=joinRoom;document.body.append(b)}
+ const on=Date.now()-seenAt<5000,t=on?'🎙️<small>ادخل الكول</small>':'🎙️';if(b._t!==t){b._t=t;b.innerHTML=t;b.className=on?'ring':''}},700);
+window.EVC={dial,hang,joinRoom,get cl(){return CL}};
 function reply(k,v){if(k=='a')return'سمعتك! صوتك فيه حماس واحد ناوي يكسب 😄';if(k=='i')return'صورة جامدة! بس فين صورتي أنا؟';if(k=='s')return v+' وأنا كمان '+v;
 const R=[[/سلام|اهلا|أهلا|ازيك|إزيك|هاي/,'أهلاً يا نجم! جاهز لدور؟ 🎴'],[/قواعد|ازاي|إزاي|العب/,'المهم تقلل نقطك وكروتك، وافتكر كل كرت مكانه فين 🧠'],[/خسرت|زعلان|متضايق/,'ولا يهمك، الدور الجاي بتاعك. عايز تحكيلي؟'],[/كسبت|فزت/,'يا معلم! الحظ والدماغ مع بعض 👑'],[/نكته|نكتة|ضحك/,'مرة كرت راح للدكتور، قاله: أنا حاسس إني مقلوب 😂'],[/اسمك|انت مين|إنت مين/,'أنا المسكوت الأصفر، حارس الترابيزة 🟡']];
 return(R.find(r=>r[0].test(v))||[0,['قول كمان، أنا سامعك 👂','حلو الكلام ده! وبعدين؟','سيبك من ده، نلعب دور؟ 🍀'][Math.random()*3|0]])[1]}
-let hooked=null;setInterval(()=>{if(typeof FP!='undefined'&&FP&&FP!==hooked){hooked=FP;FP.on('connection',c=>c.on('data',d=>{try{get(c,d)}catch(e){}}))}flush()},1500);
+let hooked=null;setInterval(()=>{if(typeof FP!='undefined'&&FP&&FP!==hooked){hooked=FP;FP.on('connection',c=>c.on('data',d=>{try{get(c,d)}catch(e){}}));}flush()},1500);
 })();
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Aref+Ruqaa&family=Cairo:wght@400;700;900&family=Lalezar&family=Marhey&display=swap" rel="stylesheet">
@@ -21098,4 +21191,28 @@ html.noir #cx .m .gc{filter:grayscale(.85) drop-shadow(0 6px 6px #000)}
 .h-five .hw{animation:f5 .6s ease-in 2}.h-clap .hw{animation:f5 .25s linear 6 alternate}@keyframes f5{from{translate:-34px}70%{translate:14px}}.hs .hw+.hw{animation-name:f5}
 .h-knock .hw{animation:kn .3s 4}@keyframes kn{50%{translate:0 -14px;scale:1.08}}
 .vs i{font-size:44px;font-style:normal}#cx .m .go,#cx .m .pk{margin:6px 3px 0;font-size:18px;background:var(--me);color:#210}
+</style>
+<style id="chat-call">
+#cc,#ccr{--bg:linear-gradient(160deg,#8a1b24,#2a0509);--ink:#fff3dc;--line:#ffcc2f;--btn:#fff3dc;--bink:#2a0509;font-family:Cairo,system-ui,sans-serif;z-index:100000;color:var(--ink)}
+html.noir #cc,html.noir #ccr{--bg:repeating-linear-gradient(115deg,#ffffff0a 0 14px,transparent 14px 40px),#0d0d10;--ink:#e9e6dc;--line:#b3101c;--btn:#e9e6dc;--bink:#111;font-family:Amiri,serif}
+#cc{position:fixed}#cc .cc-card{display:flex;align-items:center;background:var(--bg);box-sizing:border-box}
+#cc .av{width:var(--s);height:var(--s);border-radius:50%;border:3px solid var(--line);object-fit:cover;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:calc(var(--s)*.45);background-color:#0005;flex:none;overflow:hidden}
+#cc .cc-faces{display:flex;gap:10px;justify-content:center}#cc .cc-p{display:flex;flex-direction:column;align-items:center;gap:4px}
+#cc .talk .av{box-shadow:0 0 0 4px var(--line),0 0 18px var(--line)}
+#cc button{border:0;border-radius:40px;background:var(--btn);color:var(--bink);font:800 16px Cairo,sans-serif;cursor:pointer}
+#cc button.ok{background:#1f9d57;color:#fff}#cc button.end{background:#c62828;color:#fff}#cc button.off{background:#555;color:#fff}
+#cc.full{inset:0}#cc.full .cc-card{--s:104px;width:100%;height:100%;flex-direction:column;justify-content:center;gap:16px;padding:20px}
+#cc.full b{font-size:28px}#cc.full .cc-b{display:flex;gap:18px;margin-top:36px}#cc.full button{min-width:66px;min-height:60px;padding:0 24px;font-size:19px}
+#cc.full:not(.live) .cc-faces>.av{animation:ccp 1.4s infinite}@keyframes ccp{from{box-shadow:0 0 0 0 var(--line)}to{box-shadow:0 0 0 30px transparent}}
+#cc .cc-tape{background:var(--line);color:var(--bink);font-weight:900;font-size:13px;padding:2px 18px;border-radius:30px;rotate:-2deg}
+#cc.min{top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);touch-action:none}
+#cc.min .cc-card{--s:34px;gap:8px;padding:5px 8px;border:2px solid var(--line);border-radius:40px;box-shadow:0 6px 18px #000a;white-space:nowrap;max-width:96vw}
+#cc.min .cc-tape,#cc.min b,#cc.min .cc-p small{display:none}#cc.min .cc-s{font-size:13px;font-weight:800;min-width:38px;text-align:center}
+#cc.min .cc-b{display:flex;gap:6px}#cc.min button{width:36px;height:36px;padding:0;font-size:16px}
+html.noir #cc .av{filter:grayscale(1)}html.noir #cc .talk .av{filter:none}
+html.noir #cc.full .cc-card{color:var(--ink);border:10px solid #000;outline:1px solid #e9e6dc55;outline-offset:-18px}
+html.noir #cc .cc-tape{background:#c9b98f;color:#5a0a0e;border-radius:1px;rotate:-3deg}
+html.noir #cc button,html.noir #cc.min .cc-card{border-radius:4px}
+#ccr{position:fixed;left:8px;top:38%;min-width:48px;min-height:48px;border-radius:30px;border:2px solid var(--line);background:var(--bg);box-shadow:0 5px 14px #000a;font-size:22px;padding:4px 10px}
+#ccr small{display:block;font:800 11px Cairo,sans-serif}#ccr.ring{animation:ccp 1.2s infinite}html.noir #ccr{border-radius:4px}
 </style>
